@@ -48,6 +48,7 @@ const Map3D = (() => {
   let _camTarget = null;           // reused per-frame to avoid GC churn
   // celebration / night-mode state
   let sun, hemi, rim, moon, moonMesh, stars = null;
+  let nameStars = null;            // constellation that spells sweet names, rotating each minute
   let weather = null;   // random rain / snow particle systems, cycled ~every 1 min
   let wind = null;      // occasional wind gusts: leaves/petals stream toward the player
   let balloons = [];               // { mesh, sp, base } gentle bobbing
@@ -1062,17 +1063,23 @@ const Map3D = (() => {
     clearings.forEach((c) => {
       if (c.idx < 0) return;                 // only the real hunt glades (skip start/treasure)
       const item = pool[si % pool.length]; si++;
-      // out near the treeline of the glade — well away from the central surprise,
-      // but still inside the walkable clearing so she can reach it
-      const dist = c.r * 0.66;
-      for (let t = 0; t < 18; t++) {
+      for (let t = 0; t < 24; t++) {
         const ang = Math.random() * Math.PI * 2;
+        // OUTSIDE the glade — a short walk beyond the treeline, near the hunt
+        // but never inside it, so the photo stays a surprise
+        const dist = c.r + 7 + Math.random() * 7;
         const bx = c.x + Math.cos(ang) * dist;
         const bz = c.z + Math.sin(ang) * dist;
         if (Math.abs(bx) > MAPW / 2 - 8 || Math.abs(bz) > MAPD / 2 - 8) continue;
-        if (!walkable(bx, bz)) continue;                       // must stand on reachable ground
+        // must NOT land inside any clearing (keep it out of every hunt glade)
+        let inside = false;
+        for (let k = 0; k < clearings.length; k++) {
+          if (Math.hypot(bx - clearings[k].x, bz - clearings[k].z) < clearings[k].r + 2) { inside = true; break; }
+        }
+        if (inside) continue;
+        if (wadeInfo(bx, bz)) continue;                        // not in / near water
         if (distToTrails(bx, bz) < TRAIL_HALF + 1.6) continue; // don't block the path in
-        // keep clear of buildings, gifts and other props
+        // keep clear of trees, buildings, gifts and other props
         let clash = false;
         for (let k = 0; k < colliders.length; k++) {
           if (Math.hypot(bx - colliders[k].x, bz - colliders[k].z) < colliders[k].r + 3) { clash = true; break; }
@@ -1333,6 +1340,165 @@ const Map3D = (() => {
     stars.visible = false;
     stars.userData.twinkle = { n, phase, speed, tint };
     scene.add(stars);
+  }
+
+  // ---- NAME CONSTELLATION -------------------------------------------------
+  // A billboarded field of bright stars that "align" to spell a sweet name in
+  // the night sky, then rotate to the next name every minute.
+  const NAME_CFG = {
+    words: (typeof CONFIG !== "undefined" && Array.isArray(CONFIG.skyNames) && CONFIG.skyNames.length)
+      ? CONFIG.skyNames : ["harshini", "love", "bubu"],
+    max: 170,            // star budget (upper bound on sampled glyph points)
+    showTime: 15,        // seconds a name stays fully aligned before it fades out
+    gapTime: 4,          // seconds the sky rests (name hidden) before the next one
+    fade: 1.4,           // seconds to fade the constellation in / out
+    w: 150, h: 46,       // world-unit size of the text in the sky
+    y: 210, dist: 360,   // height + distance from the island centre
+  };
+
+  // Render `text` to an offscreen canvas and sample its glyph pixels into a set
+  // of normalised {x,y} points (x,y in -0.5..0.5), capped to `maxPts`.
+  function sampleWord(text, maxPts) {
+    const cv = document.createElement("canvas");
+    cv.width = 320; cv.height = 96;
+    const ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    let fs = 78;
+    ctx.font = `700 ${fs}px "Playfair Display", Georgia, serif`;
+    while (ctx.measureText(text).width > cv.width - 20 && fs > 14) {
+      fs -= 2; ctx.font = `700 ${fs}px "Playfair Display", Georgia, serif`;
+    }
+    ctx.fillText(text, cv.width / 2, cv.height / 2 + 2);
+    const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    const pts = [];
+    const stride = 3;
+    for (let y = 0; y < cv.height; y += stride) {
+      for (let x = 0; x < cv.width; x += stride) {
+        if (data[(y * cv.width + x) * 4 + 3] > 130) {
+          pts.push({ x: x / cv.width - 0.5, y: 0.5 - y / cv.height });
+        }
+      }
+    }
+    // shuffle then trim so the star budget covers the whole word evenly
+    for (let i = pts.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = pts[i]; pts[i] = pts[j]; pts[j] = tmp;
+    }
+    return pts.slice(0, maxPts);
+  }
+
+  function buildNameConstellation() {
+    const THREE = T();
+    const n = NAME_CFG.max;
+    const geo = new THREE.BufferGeometry();
+    const posArr = new Float32Array(n * 3);
+    const colArr = new Float32Array(n * 3);
+    geo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(colArr, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 3.6, sizeAttenuation: false, vertexColors: true,
+      transparent: true, opacity: 0, fog: false, depthWrite: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    const group = new THREE.Group();
+    group.add(pts);
+    group.position.set(0, NAME_CFG.y, -NAME_CFG.dist);
+    group.visible = false;
+
+    // per-star animation state (local text-plane coords)
+    const cur = new Float32Array(n * 2);
+    const tgt = new Float32Array(n * 2);
+    const active = new Uint8Array(n);
+    const phase = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      phase[i] = Math.random() * Math.PI * 2;
+      cur[i * 2] = (Math.random() - 0.5) * NAME_CFG.w * 1.7;   // start scattered
+      cur[i * 2 + 1] = (Math.random() - 0.5) * NAME_CFG.h * 3;
+    }
+    scene.add(group);
+    // mode: "show" = aligning + holding a name; "hide" = faded out, resting
+    nameStars = { group, geo, mat, n, cur, tgt, active, phase, wordIdx: -1, phaseStart: null, mode: "show", op: 0 };
+    setNameWord(0);
+  }
+
+  // Scatter each star's CURRENT position so the next name "assembles" from a
+  // fresh spread of dust rather than morphing out of the previous word.
+  function scatterNameStars() {
+    const ns = nameStars; if (!ns) return;
+    for (let i = 0; i < ns.n; i++) {
+      ns.cur[i * 2] = (Math.random() - 0.5) * NAME_CFG.w * 1.7;
+      ns.cur[i * 2 + 1] = (Math.random() - 0.5) * NAME_CFG.h * 3;
+    }
+  }
+
+  // Assign each star a target position sampled from the given word's glyphs.
+  function setNameWord(idx) {
+    const ns = nameStars; if (!ns) return;
+    const word = NAME_CFG.words[idx % NAME_CFG.words.length];
+    const samples = sampleWord(word, ns.n);
+    const m = Math.min(samples.length, ns.n);
+    for (let i = 0; i < ns.n; i++) {
+      if (i < m) {
+        ns.tgt[i * 2] = samples[i].x * NAME_CFG.w;
+        ns.tgt[i * 2 + 1] = samples[i].y * NAME_CFG.h;
+        ns.active[i] = 1;
+      } else {
+        ns.active[i] = 0;                                 // unused stars stay dark
+      }
+    }
+    ns.wordIdx = idx;
+  }
+
+  // Per-frame: billboard toward the camera, cycle names in a 15s show / rest
+  // gap, ease stars into alignment, fade in/out, and twinkle.
+  // NOTE: phase timing uses the real wall clock (performance.now) rather than the
+  // render loop's clamped `dt` — the heavy 3D scene can run well below 20fps, and
+  // the dt clamp (0.05) would otherwise make "15 seconds" run in slow motion and
+  // look like the name never switches.
+  function updateNameConstellation(dt, t) {
+    const ns = nameStars; if (!ns) return;
+
+    // only ever visible in the night sky
+    if (!(stars && stars.visible)) { ns.group.visible = false; return; }
+
+    const now = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+    if (ns.phaseStart == null) ns.phaseStart = now;      // first frame
+    const elapsed = now - ns.phaseStart;
+
+    if (ns.mode === "show") {
+      ns.op = Math.min(1, ns.op + dt / NAME_CFG.fade);   // fade in
+      if (elapsed >= NAME_CFG.showTime) { ns.mode = "hide"; ns.phaseStart = now; }
+    } else {
+      ns.op = Math.max(0, ns.op - dt / NAME_CFG.fade);   // fade out
+      if (elapsed >= NAME_CFG.gapTime) {
+        ns.mode = "show"; ns.phaseStart = now;
+        setNameWord((ns.wordIdx + 1) % NAME_CFG.words.length);
+        scatterNameStars();                              // reassemble the next name fresh
+      }
+    }
+
+    ns.group.visible = ns.op > 0.01;
+    if (!ns.group.visible) return;
+    ns.mat.opacity = ns.op;
+    ns.group.lookAt(camera.position);                    // always face the explorer
+
+    const pos = ns.geo.attributes.position.array;
+    const col = ns.geo.attributes.color.array;
+    const k = 1 - Math.pow(0.0025, dt);                  // smooth ease toward target
+    for (let i = 0; i < ns.n; i++) {
+      ns.cur[i * 2] += (ns.tgt[i * 2] - ns.cur[i * 2]) * k;
+      ns.cur[i * 2 + 1] += (ns.tgt[i * 2 + 1] - ns.cur[i * 2 + 1]) * k;
+      pos[i * 3] = ns.cur[i * 2];
+      pos[i * 3 + 1] = ns.cur[i * 2 + 1];
+      pos[i * 3 + 2] = 0;
+      const b = ns.active[i] ? (0.72 + 0.28 * Math.sin(t * 2.2 + ns.phase[i])) : 0;
+      col[i * 3] = 1.0 * b; col[i * 3 + 1] = 0.94 * b; col[i * 3 + 2] = 0.72 * b;
+    }
+    ns.geo.attributes.position.needsUpdate = true;
+    ns.geo.attributes.color.needsUpdate = true;
   }
 
   // a big glowing full moon hung high in the night sky (a camera-facing
@@ -5312,6 +5478,9 @@ const Map3D = (() => {
       stars.rotation.y += dt * 0.01;
     }
 
+    // name constellation: stars align to spell a name, rotating each minute
+    updateNameConstellation(dt, t);
+
     // footprints fade out and retire quickly
     for (let i = foot.items.length - 1; i >= 0; i--) {
       const fp = foot.items[i];
@@ -5583,6 +5752,7 @@ const Map3D = (() => {
     const edges = buildTrailGraph(nodes);
     buildTrailNetwork(nodes, edges);
     buildStars();
+    buildNameConstellation();
     buildMoon();
     buildWeather();
     buildWind();
@@ -5732,5 +5902,4 @@ const Map3D = (() => {
     evalTarget();
   }
 
-  return { build, move, setInput, clearInput, setFound, setView, toggleView, get view() { return view; }, get target() { return target; } };
-})();
+  return { build, move, setInput, clearInput, setFound, setView, toggleView, get view() { return view; }, get target() { return target; } };})();

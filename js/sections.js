@@ -628,34 +628,79 @@ const Sections = {
     canvas.addEventListener("touchend", up);
   },
 
-  /* ---------- LOVE LETTER ---------- */
+  /* ---------- LOVE LETTER (unbox → unfold → handwritten) ---------- */
   letter() {
     this.body.innerHTML = `
-      <p class="subtitle">A few words from my heart ✍️</p>
-      <div class="letter" id="letter"></div>
+      <div class="lv-stage" id="lvStage">
+        <!-- Folded, ribbon-tied letter she taps to open -->
+        <div class="lv-parcel" id="lvParcel" role="button" tabindex="0" aria-label="Open the letter">
+          <div class="lv-fold">
+            <div class="lv-wax">💛</div>
+          </div>
+          <div class="lv-ribbon lv-ribbon-v"></div>
+          <div class="lv-ribbon lv-ribbon-h"></div>
+          <div class="lv-knot"></div>
+          <p class="lv-hint">Tap to untie the ribbon 🎀</p>
+        </div>
+
+        <!-- The opened letter on paper, handwritten -->
+        <div class="lv-paper" id="lvPaper" aria-hidden="true">
+          <div class="lv-paper-inner">
+            <p class="lv-note" id="lvNote"></p>
+          </div>
+        </div>
+      </div>
       <div class="row mt"><button class="btn gold hidden" id="letterDone">That's me, completely yours ❤️</button></div>
     `;
-    const target = this.body.querySelector("#letter");
+
+    const stage = this.body.querySelector("#lvStage");
+    const parcel = this.body.querySelector("#lvParcel");
+    const paper = this.body.querySelector("#lvPaper");
+    const note = this.body.querySelector("#lvNote");
     const doneBtn = this.body.querySelector("#letterDone");
     const text = CONFIG.loveLetter;
-    let i = 0;
-    target.innerHTML = '<span id="ltxt"></span><span class="caret">&nbsp;</span>';
-    const span = target.querySelector("#ltxt");
-    const tick = () => {
-      if (i <= text.length) {
-        span.textContent = text.slice(0, i);
-        i++;
-        setTimeout(tick, text[i - 1] === "\n" ? 120 : 28);
-      } else {
-        target.querySelector(".caret").remove();
-        doneBtn.classList.remove("hidden");
-      }
+
+    const typeOut = () => {
+      let i = 0;
+      note.innerHTML = '<span id="lvtxt"></span><span class="caret">&nbsp;</span>';
+      const span = note.querySelector("#lvtxt");
+      const tick = () => {
+        if (i <= text.length) {
+          span.textContent = text.slice(0, i);
+          i++;
+          setTimeout(tick, text[i - 1] === "\n" ? 130 : 34);
+        } else {
+          note.querySelector(".caret")?.remove();
+          doneBtn.classList.remove("hidden");
+        }
+      };
+      tick();
     };
-    tick();
+
+    let opened = false;
+    const open = () => {
+      if (opened) return;
+      opened = true;
+      FX.chime(660);
+      parcel.classList.add("untie");          // ribbon slides off
+      setTimeout(() => {
+        stage.classList.add("revealed");        // parcel fades, paper unfolds
+        FX.chime(784);
+        FX.hearts();
+        paper.setAttribute("aria-hidden", "false");
+        setTimeout(typeOut, 650);               // wait for unfold, then write
+      }, 620);
+    };
+
+    parcel.addEventListener("click", open);
+    parcel.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+    });
+
     doneBtn.addEventListener("click", () => this.win("Letter sealed with love 💌"));
   },
 
-  /* ---------- MEMORY MATCH ---------- */
+  /* ---------- MEMORY MATCH (2 players, turn-based) ---------- */
   memory() {
     const pairs = CONFIG.memory;
     const deck = [...pairs, ...pairs]
@@ -664,13 +709,66 @@ const Sections = {
       .map((o) => o.v);
 
     this.body.innerHTML = `
-      <p class="subtitle">Find all the matching pairs 🃏</p>
+      <p class="subtitle">Two players — take turns! Find a pair and you go again. Most matches wins 🏆</p>
+      <div class="mm-scores">
+        <div class="mm-score p1 turn" id="mmP1">
+          <span class="mm-score-name">Player 1</span>
+          <span class="mm-score-num" id="mmS1">0</span>
+        </div>
+        <div class="mm-score p2" id="mmP2">
+          <span class="mm-score-name">Player 2</span>
+          <span class="mm-score-num" id="mmS2">0</span>
+        </div>
+      </div>
+      <p class="mm-turn-text" id="mmTurn">Player 1's turn 🎯</p>
       <div class="mm-grid" id="mmGrid"></div>
-      <p class="progress-text mt"><span id="mmMoves">0</span> moves</p>
     `;
     const gridEl = this.body.querySelector("#mmGrid");
-    const movesEl = this.body.querySelector("#mmMoves");
-    let first = null, lock = false, matched = 0, moves = 0;
+    const turnEl = this.body.querySelector("#mmTurn");
+    const p1El = this.body.querySelector("#mmP1");
+    const p2El = this.body.querySelector("#mmP2");
+    const s1El = this.body.querySelector("#mmS1");
+    const s2El = this.body.querySelector("#mmS2");
+
+    let first = null, lock = false, matched = 0;
+    let player = 1;               // whose turn (1 or 2)
+    const score = { 1: 0, 2: 0 };
+
+    const paintTurn = () => {
+      p1El.classList.toggle("turn", player === 1);
+      p2El.classList.toggle("turn", player === 2);
+      turnEl.textContent = `Player ${player}'s turn 🎯`;
+    };
+
+    const finish = () => {
+      const a = score[1], b = score[2];
+      let result;
+      if (a === b) result = `It's a tie — ${a} each! 🤝💞`;
+      else result = `Player ${a > b ? 1 : 2} wins ${Math.max(a, b)}–${Math.min(a, b)}! 🏆`;
+      turnEl.textContent = result;
+
+      // Big celebration
+      FX.celebrate();
+      FX.hearts();
+      FX.chime(784);
+      setTimeout(() => { FX.confetti({ particleCount: 140, spread: 100 }); FX.chime(988); }, 250);
+
+      // Sweet reveal about her
+      const rw = CONFIG.memoryReward || {};
+      const card = document.createElement("div");
+      card.className = "mm-reveal";
+      card.innerHTML = `
+        <div class="mm-reveal-icon">${rw.icon || "💞"}</div>
+        <h3 class="mm-reveal-title">${rw.title || "You did it"}</h3>
+        <p class="mm-reveal-result">${result}</p>
+        <p class="mm-reveal-msg">${(rw.message || "").replace(/\n/g, "<br>")}</p>
+      `;
+      this.body.appendChild(card);
+      requestAnimationFrame(() => card.classList.add("show"));
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+
+      this.onComplete();
+    };
 
     deck.forEach((v) => {
       const card = document.createElement("div");
@@ -686,20 +784,32 @@ const Sections = {
         card.classList.add("flip");
         FX.chime(560);
         if (!first) { first = card; return; }
-        moves++; movesEl.textContent = moves;
         if (first.dataset.v === card.dataset.v) {
           first.classList.add("matched"); card.classList.add("matched");
+          first.classList.add(`by-p${player}`); card.classList.add(`by-p${player}`);
+          const scoreEl = player === 1 ? p1El : p2El;
+          scoreEl.classList.add("scored");
+          setTimeout(() => scoreEl.classList.remove("scored"), 700);
           first = null; matched++;
+          score[player]++;
+          (player === 1 ? s1El : s2El).textContent = score[player];
           FX.chime(760);
-          if (matched === pairs.length) this.win("Perfect memory 🧠💞");
+          if (matched === pairs.length) { finish(); return; }
+          // same player goes again on a match
         } else {
           lock = true;
           const a = first, b = card; first = null;
-          setTimeout(() => { a.classList.remove("flip"); b.classList.remove("flip"); lock = false; }, 800);
+          setTimeout(() => {
+            a.classList.remove("flip"); b.classList.remove("flip"); lock = false;
+            player = player === 1 ? 2 : 1;   // wrong → hand over the turn
+            paintTurn();
+          }, 850);
         }
       });
       gridEl.appendChild(card);
     });
+
+    paintTurn();
   },
 };
 

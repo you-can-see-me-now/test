@@ -7,9 +7,9 @@
   <title>A Surprise For You 🎂</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=126" />
-  <link rel="stylesheet" href="css/map.css?v=126" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=156" />
+  <link rel="stylesheet" href="css/map.css?v=156" />
 </head>
 <body>
   <!-- Decorative floating hearts -->
@@ -109,13 +109,14 @@
   <!-- ============ 4. TREASURE-HUNT MAP ============ -->
   <section class="screen" id="screen-hub">
     <div class="hub-inner">
-      <div class="hub-head">
+      <div class="hub-head" id="hubHead">
         <p class="eyebrow">Your treasure hunt</p>
         <h1 class="title">Find all the surprises 🗺️</h1>
         <p class="subtitle">Walk the trail with the arrow keys — press <b>Enter</b> to dig up each surprise.</p>
         <div class="progress-bar"><i id="hubProgress"></i></div>
         <p class="progress-text"><span id="hubCount">0</span> / <span id="hubTotal">0</span> found</p>
       </div>
+      <button class="hub-toggle" id="hubToggle" type="button" aria-label="Show hunt info" aria-expanded="true">▲</button>
 
       <div class="map-scene" id="mapScene">
         <canvas id="map3d"></canvas>
@@ -174,7 +175,7 @@
 
   <!-- Background music (royalty-free placeholder; swap with your song) -->
   <audio id="bgm" loop preload="none">
-    <source src="assets/audio/saavane-happy-birthday-254480.mp3?v=126" type="audio/mpeg" />
+    <source src="assets/audio/saavane-happy-birthday-254480.mp3?v=156" type="audio/mpeg" />
   </audio>
 
   <!-- Countdown-page music: song1 → song2 → repeat (only during the countdown) -->
@@ -200,14 +201,14 @@
     }
   }
   </script>
-  <script type="module" src="js/treegen.js?v=126"></script>
+  <script type="module" src="js/treegen.js?v=156"></script>
 
   <!-- App scripts (version query busts stale caches on every release) -->
-  <script src="js/config.js?v=126"></script>
-  <script src="js/effects.js?v=126"></script>
-  <script src="js/sections.js?v=126"></script>
-  <script src="js/map3d.js?v=126"></script>
-  <script src="js/app.js?v=126"></script>
+  <script src="js/config.js?v=156"></script>
+  <script src="js/effects.js?v=156"></script>
+  <script src="js/sections.js?v=156"></script>
+  <script src="js/map3d.js?v=156"></script>
+  <script src="js/app.js?v=156"></script>
 
   <!-- Service worker: instant repeat loads + resilient to flaky wifi on the
        day. Best-effort only — never blocks or breaks the page. -->

@@ -32,7 +32,7 @@ const App = {
     this._cdMusicEl = el;
     const list = ["assets/audio/song1.mp3", "assets/audio/song2.mp3"];
     let i = 0;
-    const load = () => { el.src = list[i] + "?v=126"; el.play().catch(() => {}); };
+    const load = () => { el.src = list[i] + "?v=156"; el.play().catch(() => {}); };
     el.volume = 0.5;
     el.addEventListener("ended", () => { i = (i + 1) % list.length; load(); });
     load();
@@ -264,8 +264,53 @@ const App = {
       el.className = "answer-opt";
       el.textContent = opt;
       el.addEventListener("click", () => this.answer(el, i, q));
+      // Playful "runaway" wrong answers — they dodge her finger/cursor across
+      // the whole screen so the only one she can catch is the sweet (correct) one.
+      if (q.runaway && i !== q.correct) {
+        el.classList.add("runaway");
+        const flee = (ev) => {
+          if (ev) ev.preventDefault();
+          const r = el.getBoundingClientRect();
+          const w = r.width || 200, h = r.height || 54;
+          const margin = 12;
+          // pick a random spot anywhere in the viewport, kept fully on-screen
+          const x = margin + Math.random() * Math.max(1, window.innerWidth - w - margin * 2);
+          const y = margin + Math.random() * Math.max(1, window.innerHeight - h - margin * 2);
+          const rot = (Math.random() * 26 - 13) | 0;
+          el.style.position = "fixed";
+          el.style.left = "0";
+          el.style.top = "0";
+          el.style.width = w + "px";
+          el.style.margin = "0";
+          el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+          this.teaseQuestion();
+        };
+        el.addEventListener("pointerenter", flee);
+        el.addEventListener("pointerdown", flee);
+        el.addEventListener("touchstart", flee, { passive: false });
+      }
       wrap.appendChild(el);
     });
+  },
+
+  // Cheeky one-liners shown when she tries to tap a runaway (wrong) answer.
+  _teaseLines: [
+    "Nice try 😏",
+    "Nuh-uh, not that one 🙈",
+    "Are you sure about that? 💭",
+    "That's not my girl 🙃",
+    "Catch me if you can 😜",
+    "Wrong… but I still love you 💕",
+    "Pick the one in the middle 👉💗",
+  ],
+  _teaseIdx: 0,
+  teaseQuestion() {
+    const now = Date.now();
+    if (now - (this._teaseAt || 0) < 500) return; // throttle
+    this._teaseAt = now;
+    const line = this._teaseLines[this._teaseIdx % this._teaseLines.length];
+    this._teaseIdx++;
+    FX.toast(line);
   },
   answer(el, i, q) {
     if (el.classList.contains("locked")) return;
@@ -323,7 +368,36 @@ const App = {
     this.buildMap();
     this.renderProgress();
     this.bindHunt();
+    this.bindHubHead();
     FX.toast("Explore the map — find all the surprises 💕");
+  },
+
+  // The intro panel greets her, then tucks away so she can enjoy the world.
+  // A little arrow at the top brings it back on demand.
+  bindHubHead() {
+    const head = document.getElementById("hubHead");
+    const toggle = document.getElementById("hubToggle");
+    if (!head || !toggle) return;
+
+    const setState = (collapsed) => {
+      head.classList.toggle("tucked", collapsed);
+      toggle.classList.toggle("collapsed", collapsed);
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      toggle.setAttribute("aria-label", collapsed ? "Show hunt info" : "Hide hunt info");
+    };
+
+    // start open, then auto-tuck after a few seconds
+    setState(false);
+    clearTimeout(this._hubHeadTimer);
+    this._hubHeadTimer = setTimeout(() => setState(true), 6000);
+
+    if (!toggle._bound) {
+      toggle._bound = true;
+      toggle.addEventListener("click", () => {
+        clearTimeout(this._hubHeadTimer);
+        setState(!head.classList.contains("tucked"));
+      });
+    }
   },
 
   /* ---- 4. TREASURE-HUNT MAP ---- */
@@ -404,7 +478,13 @@ const App = {
   bindTestMenu() {
     const btn = document.getElementById("testToggle");
     const menu = document.getElementById("testMenu");
-    if (!btn || !menu || !CONFIG.devUnlock) return;
+    if (!btn || !menu) return;
+    // when dev unlock is off (the real gift), keep the test tools fully hidden
+    if (!CONFIG.devUnlock) {
+      btn.classList.add("hidden");
+      menu.classList.add("hidden");
+      return;
+    }
     btn.classList.remove("hidden");
     menu.innerHTML =
       `<div class="test-menu-title">Test a section</div>` +

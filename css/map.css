@@ -164,7 +164,37 @@
   padding: clamp(14px, 3vw, 28px) 16px 40px;
   background: linear-gradient(to bottom, rgba(20, 6, 16, 0.72) 0%, rgba(20, 6, 16, 0.32) 55%, transparent 100%);
   pointer-events: none;
+  transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
 }
+.hub-head.tucked {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- little arrow to hide/show the hunt info ---- */
+.hub-toggle {
+  position: absolute;
+  top: 10px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(20, 6, 16, 0.6);
+  backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s ease, top 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hub-toggle:hover { background: rgba(40, 14, 34, 0.85); }
+/* when the panel is tucked away, flip the arrow to a "pull down" chevron
+   and let it settle at the very top edge */
+.hub-toggle.collapsed { transform: translateX(-50%) rotate(180deg); }
 
 /* ---- prompt overlaid at the bottom ---- */
 .map-prompt {
