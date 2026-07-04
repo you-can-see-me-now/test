@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2b0c20" />
+  <title>A Surprise For You 🎂</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=117" />
+  <link rel="stylesheet" href="css/map.css?v=117" />
+</head>
+<body>
+  <!-- Decorative floating hearts -->
+  <div class="hearts" id="hearts" aria-hidden="true"></div>
+
+  <!-- Music toggle -->
+  <button class="music-toggle" id="musicToggle" title="Toggle music" aria-label="Toggle music">
+    <span class="ico">♪</span>
+  </button>
+
+  <!-- ============ 1. COUNTDOWN ============ -->
+  <section class="screen active" id="screen-countdown">
+    <!-- Poke-the-balloon doodle (countdown page only) -->
+    <div class="balloon-layer" id="balloonLayer" aria-hidden="true"></div>
+    <!-- Impatient cake-cat mascot (countdown page only) -->
+    <div class="doodle-cat" id="doodleCat" role="button" tabindex="0" aria-label="Pet the cat">
+      <span class="cat-sign" id="catSign" aria-hidden="true">soon™</span>
+      <span class="cat-emoji" id="catEmoji">🐱</span>
+    </div>
+    <div class="countdown-full">
+      <div class="cd-head">
+        <p class="eyebrow">Counting down to your day</p>
+        <h1 class="title">Something magical is coming…</h1>
+        <p class="subtitle">A surprise unlocks the moment your special day arrives.</p>
+      </div>
+
+      <div class="cd-stage" role="timer" aria-live="polite">
+        <span class="cd-big" id="cdBig">000</span>
+        <span class="cd-unit" id="cdUnit">HOURS REMAINING</span>
+      </div>
+
+      <div class="cd-mini" id="cdMini" aria-hidden="true">
+        <span><b id="m-d">00</b>d</span>
+        <i>:</i>
+        <span><b id="m-h">00</b>h</span>
+        <i>:</i>
+        <span><b id="m-m">00</b>m</span>
+        <i>:</i>
+        <span><b id="m-s">00</b>s</span>
+      </div>
+
+
+      <button class="btn ghost" id="peekBtn" title="Only on the big day">🔒 Locked until your birthday</button>
+    </div>
+  </section>
+
+  <!-- ============ 2. UNLOCK ============ -->
+  <section class="screen" id="screen-unlock">
+    <div class="card card--full">
+      <p class="eyebrow">The day is here</p>
+      <h1 class="title">Happy Birthday, my love! 🎉</h1>
+      <p class="subtitle" id="unlockSub">Make a wish and blow out your candles… 🎂</p>
+
+      <!-- Birthday cake — blow the candles out with your mic (or tap a flame) -->
+      <div class="cake-stage" id="cakeStage">
+        <div class="cake" id="cake">
+          <div class="cake-candles" id="cakeCandles"></div>
+          <div class="cake-icing"></div>
+          <div class="cake-body"></div>
+          <div class="cake-plate"></div>
+        </div>
+      </div>
+      <p class="cake-hint" id="cakeHint">🎤 Take a breath and blow — or tap each flame</p>
+
+      <div class="row mt">
+        <button class="btn gold btn-pulse" id="beginBtn" hidden>✨ Let's Begin</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. QUESTIONS ============ -->
+  <section class="screen" id="screen-questions">
+    <div class="card">
+      <div class="progress-dots" id="qDots" aria-hidden="true"></div>
+      <p class="eyebrow">Prove it's really you 💕</p>
+      <h2 class="question-text" id="qText">Question</h2>
+      <div class="answers" id="qAnswers"></div>
+      <p class="hint" id="qHint"></p>
+    </div>
+  </section>
+
+  <!-- Memory flashback overlay (full-screen, shown after a correct answer) -->
+  <div class="memory-overlay" id="qMemory" aria-hidden="true">
+    <div class="memory-sparkle" id="memSparkle" aria-hidden="true"></div>
+    <p class="memory-eyebrow" id="memEyebrow">A memory unlocked 💫</p>
+    <figure class="polaroid" id="memPhoto">
+      <div class="polaroid-img">
+        <img id="memImg" alt="A memory of us" />
+        <span class="memory-emoji" id="memEmoji">💖</span>
+      </div>
+      <figcaption class="polaroid-cap" id="memTitle"></figcaption>
+    </figure>
+    <p class="memory-text" id="memText"></p>
+    <button class="btn gold" id="memNext">Next →</button>
+  </div>
+
+  <!-- ============ 4. TREASURE-HUNT MAP ============ -->
+  <section class="screen" id="screen-hub">
+    <div class="hub-inner">
+      <div class="hub-head">
+        <p class="eyebrow">Your treasure hunt</p>
+        <h1 class="title">Find all the surprises 🗺️</h1>
+        <p class="subtitle">Walk the trail with the arrow keys — press <b>Enter</b> to dig up each surprise.</p>
+        <div class="progress-bar"><i id="hubProgress"></i></div>
+        <p class="progress-text"><span id="hubCount">0</span> / <span id="hubTotal">0</span> found</p>
+      </div>
+
+      <div class="map-scene" id="mapScene">
+        <canvas id="map3d"></canvas>
+        <div class="map-loading" id="mapLoading">Loading your world… 🌳</div>
+        <button class="view-toggle" id="viewToggle" type="button" aria-label="Switch camera view">👁️ First-person</button>
+      </div>
+
+      <p class="map-prompt" id="mapPrompt" aria-live="polite">↑ ↓ walk · ← → turn to explore the map</p>
+
+      <div class="dpad" id="dpad" aria-hidden="false">
+        <button class="dbtn up"    data-dir="up"    aria-label="Walk up">▲</button>
+        <button class="dbtn left"  data-dir="left"  aria-label="Walk left">◀</button>
+        <button class="dbtn act"   data-dir="enter" aria-label="Open surprise">⮐</button>
+        <button class="dbtn right" data-dir="right" aria-label="Walk right">▶</button>
+        <button class="dbtn down"  data-dir="down"  aria-label="Walk down">▼</button>
+      </div>
+
+      <button class="btn gold hidden" id="finalBtn">💝 Open Your Final Surprise</button>
+    </div>
+  </section>
+
+  <!-- ============ 5. SECTION MODAL ============ -->
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalTitle">Section</h2>
+        <button class="x-btn" id="modalClose" aria-label="Close">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox for gallery -->
+  <div class="lightbox" id="lightbox">
+    <div class="lb-inner">
+      <div class="big" id="lbBig">📷</div>
+      <p id="lbCap"></p>
+    </div>
+  </div>
+
+  <!-- ============ 6. FINAL REVEAL ============ -->
+  <section class="screen final" id="screen-final">
+    <div class="card">
+      <p class="eyebrow">You did it 🌟</p>
+      <h1 class="title">For You, Always</h1>
+      <div class="pieces" id="finalPieces"></div>
+      <p class="final-msg" id="finalMsg"></p>
+      <button class="btn gold btn-pulse" id="replayBtn">Replay the magic ↺</button>
+    </div>
+  </section>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Background music (royalty-free placeholder; swap with your song) -->
+  <audio id="bgm" loop preload="none">
+    <source src="assets/audio/saavane-happy-birthday-254480.mp3?v=117" type="audio/mpeg" />
+  </audio>
+
+  <!-- Countdown-page music: song1 → song2 → repeat (only during the countdown) -->
+  <audio id="cdMusic" preload="none"></audio>
+
+  <!-- Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- 3D engine (Three.js) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- GLTF loader (r128 global build) — loads the user's 3D avatar model.
+       Best-effort: if it fails the explorer falls back to the built-in avatar. -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <!-- Procedural trees (ez-tree) — loaded as ES modules via import map, no
+       build step needed. If the CDN is unreachable this fails silently and
+       the forest falls back to the built-in trees. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://esm.sh/three@0.169.0",
+      "@dgreenheck/ez-tree": "https://esm.sh/@dgreenheck/ez-tree@1.1.0?external=three"
+    }
+  }
+  </script>
+  <script type="module" src="js/treegen.js?v=117"></script>
+
+  <!-- App scripts (version query busts stale caches on every release) -->
+  <script src="js/config.js?v=117"></script>
+  <script src="js/effects.js?v=117"></script>
+  <script src="js/sections.js?v=117"></script>
+  <script src="js/map3d.js?v=117"></script>
+  <script src="js/app.js?v=117"></script>
+
+  <!-- Service worker: instant repeat loads + resilient to flaky wifi on the
+       day. Best-effort only — never blocks or breaks the page. -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch((e) =>
+          console.warn("[sw] registration skipped:", e)
+        );
+      });
+    }
+  </script>
+</body>
+</html>
