@@ -32,7 +32,7 @@ const App = {
     this._cdMusicEl = el;
     const list = ["assets/audio/song1.mp3", "assets/audio/song2.mp3"];
     let i = 0;
-    const load = () => { el.src = list[i] + "?v=117"; el.play().catch(() => {}); };
+    const load = () => { el.src = list[i] + "?v=126"; el.play().catch(() => {}); };
     el.volume = 0.5;
     el.addEventListener("ended", () => { i = (i + 1) % list.length; load(); });
     load();
@@ -396,6 +396,40 @@ const App = {
     this.bindDpad();
     const vt = document.getElementById("viewToggle");
     if (vt) vt.addEventListener("click", () => this.toggleView());
+    this.bindTestMenu();
+  },
+
+  // Dev-only shortcut menu: jump straight into any section (timeline, gallery,
+  // games…) without walking the trail. Only shown when CONFIG.devUnlock is on.
+  bindTestMenu() {
+    const btn = document.getElementById("testToggle");
+    const menu = document.getElementById("testMenu");
+    if (!btn || !menu || !CONFIG.devUnlock) return;
+    btn.classList.remove("hidden");
+    menu.innerHTML =
+      `<div class="test-menu-title">Test a section</div>` +
+      Sections.list
+        .map((s) => `<button type="button" data-key="${s.key}">${s.icon}  ${s.name}</button>`)
+        .join("") +
+      `<button type="button" data-key="__final">🧰  Final / Treasure</button>`;
+    const close = () => menu.classList.add("hidden");
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      menu.classList.toggle("hidden");
+    });
+    menu.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-key]");
+      if (!b) return;
+      close();
+      const key = b.dataset.key;
+      if (key === "__final") { this.showFinal(); return; }
+      const sec = Sections.list.find((s) => s.key === key);
+      if (sec) this.openSection(sec);
+    });
+    // click elsewhere closes the menu
+    document.addEventListener("click", (e) => {
+      if (!menu.classList.contains("hidden") && !menu.contains(e.target) && e.target !== btn) close();
+    });
   },
 
   // A tablet has touch input and a screen big enough that its shorter side is

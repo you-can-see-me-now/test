@@ -104,28 +104,75 @@ const CONFIG = {
     "A wish I'll make true 🌟",
   ],
 
-  /* ----- TIMELINE: your milestones -----
-     `img` is a key from the `images` library above (or "" for the emoji). */
+  /* ----- TIMELINE: your milestones (photos from assets/images/timeline/) -----
+     Shown in the same order as the renamed t1…t26 photo files.
+     `img` is a direct path (or a key from the `images` library, or "" for emoji). */
   timeline: [
-    { date: "2019", img: "weMet",     emoji: "💫", title: "The night we met", text: "I knew you were special the moment you laughed." },
-    { date: "2020", img: "firstTrip", emoji: "🧳", title: "Our first trip", text: "Getting lost together was the best part." },
-    { date: "2021", img: "movingIn",  emoji: "🏡", title: "Moving in", text: "Home became wherever you are." },
-    { date: "2022", img: "wedding",   emoji: "💍", title: "We said 'I do'", text: "The happiest day of my life." },
-    { date: "Today", img: "today",    emoji: "🎂", title: "Another year of you", text: "And a thousand more to come." },
+    { img: "assets/images/timeline/t1.jpg",  emoji: "💫", title: "Where it all began", text: "The very first chapter of us." },
+    { img: "assets/images/timeline/t2.jpg",  emoji: "🍂", title: "Getting to know you", text: "Every day with you felt brand new." },
+    { img: "assets/images/timeline/t3.jpg",  emoji: "🧡", title: "Falling for you", text: "Little moments, big feelings." },
+    { img: "assets/images/timeline/t4.jpg",  emoji: "❄️", title: "Cosy together", text: "Making the cold feel warm." },
+    { img: "assets/images/timeline/t5.jpg",  emoji: "☀️", title: "Sunny days", text: "Adventures in the summer light." },
+    { img: "assets/images/timeline/t6.jpg",  emoji: "🍁", title: "Us, growing", text: "Season by season, closer." },
+    { img: "assets/images/timeline/t7.jpg",  emoji: "💛", title: "Little joys", text: "Ordinary days made magic." },
+    { img: "assets/images/timeline/t8.jpeg", emoji: "🏡", title: "Side by side", text: "Wherever you are is home." },
+    { img: "assets/images/timeline/t9.jpg",  emoji: "🔥", title: "Warm evenings", text: "Cosy nights, warmer hearts." },
+    { img: "assets/images/timeline/t10.jpg", emoji: "🥂", title: "Celebrations", text: "Toasting to us." },
+    { img: "assets/images/timeline/t11.jpg", emoji: "🎁", title: "Together always", text: "Wrapping up another year of love." },
+    { img: "assets/images/timeline/t12.jpg", emoji: "✨", title: "A fresh start", text: "New year, same beautiful you." },
+    { img: "assets/images/timeline/t13.jpg", emoji: "🌸", title: "Spring with you", text: "Blooming right alongside us." },
+    { img: "assets/images/timeline/t14.jpg", emoji: "🌇", title: "Golden hour", text: "You, glowing in the evening light." },
+    { img: "assets/images/timeline/t15.jpg", emoji: "🌟", title: "Bright moments", text: "Every one better because of you." },
+    { img: "assets/images/timeline/t17.jpg", emoji: "🎄", title: "Festive us", text: "Laughter and fairy lights." },
+    { img: "assets/images/timeline/t18.jpg", emoji: "🎊", title: "Holiday moments", text: "Every holiday is better with you." },
+    { img: "assets/images/timeline/t19.jpg", emoji: "💞", title: "Still choosing you", text: "Always, in every season." },
+    { img: "assets/images/timeline/t20.jpg", emoji: "📖", title: "Making memories", text: "Still writing our story." },
+    { img: "assets/images/timeline/t21.jpg", emoji: "😊", title: "These days", text: "More reasons to smile." },
+    { img: "assets/images/timeline/t22.jpg", emoji: "💗", title: "Right now", text: "Loving you more each day." },
+    { img: "assets/images/timeline/t23.JPG", emoji: "💕", title: "One to treasure", text: "One of the many moments I hold close." },
+    { img: "assets/images/timeline/t24.jpg", emoji: "🌹", title: "My favourite view", text: "It's always you." },
+    { img: "assets/images/timeline/t25.jpg", emoji: "🥰", title: "You and me", text: "My favourite place to be." },
+    { img: "assets/images/timeline/t26.jpg", emoji: "♾️", title: "Timeless", text: "Timeless, like my love for you." },
   ],
 
   /* ----- GALLERY: photos -----
      `img` is a key from the `images` library above. If the key is empty
      OR the file fails to load, the emoji is shown instead. */
   gallery: [
-    { img: "sunrise",   emoji: "🌅", cap: "That sunrise we chased" },
-    { img: "iceCream",  emoji: "🍦", cap: "Ice cream dates" },
-    { img: "beach",     emoji: "🏖️", cap: "Beach days" },
-    { img: "christmas", emoji: "🎄", cap: "Our first Christmas" },
-    { img: "celebrate", emoji: "🥂", cap: "Celebrating us" },
-    { img: "family",    emoji: "🐾", cap: "Our little family" },
-    { img: "birthday",  emoji: "🎂", cap: "Birthdays together" },
-    { img: "proposal",  emoji: "💍", cap: "The big yes" },
+    { img: "assets/images/story/IMG_20200318_182043.jpg", emoji: "💫", cap: "Early days" },
+    { img: "assets/images/story/IMG_20200730_202002.jpg", emoji: "☀️", cap: "Summer smiles" },
+    { img: "assets/images/story/IMG_20201017_143119.jpg", emoji: "🍂", cap: "Autumn together" },
+    { img: "assets/images/story/IMG20210705002606.jpg", emoji: "🌙", cap: "Midnight moments" },
+    { img: "assets/images/story/IMG20210722133030.jpg", emoji: "🌼", cap: "That day out" },
+    { img: "assets/images/story/IMG20210722143811.jpg", emoji: "📸", cap: "More of that day" },
+    { img: "assets/images/story/IMG20210929204738.jpg", emoji: "🌆", cap: "Evenings with you" },
+    { img: "assets/images/story/IMG_20211105_163948.jpg", emoji: "🍁", cap: "Cosy November" },
+    { img: "assets/images/story/IMG20211110182729.jpg", emoji: "🚶", cap: "Little adventures" },
+    { img: "assets/images/story/IMG20211226095358.jpg", emoji: "🎄", cap: "Festive cheer" },
+    { img: "assets/images/story/IMG_20230819_093811.jpg", emoji: "🌧️", cap: "Monsoon memories" },
+    { img: "assets/images/story/20240114_092034.jpg", emoji: "🎉", cap: "New year, us" },
+    { img: "assets/images/story/IMG_20240415_112856.jpg", emoji: "🌸", cap: "Spring vibes" },
+    { img: "assets/images/story/20250114_104118.jpg", emoji: "💕", cap: "Still us" },
+    { img: "assets/images/story/20250626_163857.jpg", emoji: "☀️", cap: "Summer love" },
+    { img: "assets/images/story/20251231_230952.jpg", emoji: "🥂", cap: "Year's end together" },
+    { img: "assets/images/story/IMG_8552.jpeg", emoji: "💗", cap: "Forever favourite" },
+  ],
+
+  /* ----- PHOTO BANNERS: big framed boards hidden in the 3D forest -----
+     One banner is placed in each hunt glade, a little away from the surprise
+     and facing a random way — so she has to walk over and around it to see
+     the photo. `img` is a direct path (or a key from the `images` library).
+     `cap` is an optional caption plaque shown under the frame.
+     Add / remove / reorder freely — extras are used if there are more glades
+     than photos (the list simply repeats). Leave empty [] to turn banners off. */
+  banners: [
+    { img: "assets/images/story/IMG_20200318_182043.jpg", cap: "Where it began 💫" },
+    { img: "assets/images/story/IMG20210705002606.jpg", cap: "Us 🌙" },
+    { img: "assets/images/story/IMG20210722143811.jpg", cap: "That day 📸" },
+    { img: "assets/images/story/IMG20211226095358.jpg", cap: "Festive us 🎄" },
+    { img: "assets/images/story/20240114_092034.jpg", cap: "New year, us 🎉" },
+    { img: "assets/images/story/20250626_163857.jpg", cap: "Summer love ☀️" },
+    { img: "assets/images/story/IMG_8552.jpeg", cap: "Forever favourite 💗" },
   ],
 
   /* ----- WORD SEARCH: meaningful words (UPPERCASE, no spaces) ----- */

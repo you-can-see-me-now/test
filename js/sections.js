@@ -35,16 +35,23 @@ const Sections = {
     this.onComplete();
   },
 
-  /* Cover a photo container with a scratch-off foil. A few "peek" spots are
-     pre-revealed so she can guess the moment, then scratch to uncover it. */
+  /* Cover a photo container with a scratch-off foil. A single small "peek"
+     porthole shows a sliver of the photo so she can guess the moment, then
+     she scratches the whole foil away to reveal the full picture. */
   _scratchCover(container) {
     if (!container || container.querySelector(".scratch-cover")) return;
     const canvas = document.createElement("canvas");
     canvas.className = "scratch-cover";
+    // Cover the photo opaquely from the very first frame (before the 2D canvas
+    // has painted) so the image can never flash through while scrolling. Once
+    // the foil is painted we drop this so the peek porthole reveals the photo.
+    canvas.style.background = "linear-gradient(135deg, #f7c9dd, #e6b3ff, #c9a2ef)";
     container.appendChild(canvas);
     const ctx = canvas.getContext("2d");
     let ready = false, done = false, drawing = false;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // one fixed peek porthole per cover (a sliver of the photo shows through)
+    const peek = { x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.4 };
 
     const paint = () => {
       const r = container.getBoundingClientRect();
@@ -78,17 +85,29 @@ const Sections = {
       ctx.font = `600 ${Math.round(fs * 0.42)}px Poppins, system-ui, sans-serif`;
       ctx.fillStyle = "rgba(70,20,60,0.62)";
       ctx.fillText("guess & scratch", w / 2, h / 2 + fs * 0.7);
-      // pre-reveal a few random "peek" spots
+      // cut ONE small round peek window so a little of the photo shows through
+      const px = w * peek.x, py = h * peek.y;
+      const pr = Math.max(14, Math.min(w, h) * 0.11);
+      ctx.save();
       ctx.globalCompositeOperation = "destination-out";
-      const spots = 2 + Math.floor(Math.random() * 2);
-      for (let i = 0; i < spots; i++) {
-        const x = w * (0.2 + Math.random() * 0.6);
-        const y = h * (0.2 + Math.random() * 0.6);
-        ctx.beginPath();
-        ctx.arc(x, y, w * (0.07 + Math.random() * 0.05), 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // a dashed ring around the peek so it reads as an intentional "window"
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = Math.max(2, w * 0.012);
+      ctx.setLineDash([Math.max(4, pr * 0.4), Math.max(3, pr * 0.3)]);
+      ctx.beginPath();
+      ctx.arc(px, py, pr + ctx.lineWidth, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
       ready = true;
+      // foil is on the canvas now — drop the CSS fallback so the peek porthole
+      // (a cleared hole in the canvas) shows the photo, not the gradient.
+      canvas.style.background = "transparent";
       return true;
     };
 
@@ -118,6 +137,8 @@ const Sections = {
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       let clear = 0, total = 0;
       for (let i = 3; i < data.length; i += 40) { total++; if (data[i] === 0) clear++; }
+      // Reveal the WHOLE photo only after most of the foil is scratched away,
+      // so she really has to uncover it — then the remaining foil fades off.
       if (clear / total > 0.6) {
         done = true;
         canvas.style.transition = "opacity 0.5s";
@@ -126,10 +147,10 @@ const Sections = {
         setTimeout(() => canvas.remove(), 520);
       }
     };
-    const down = (e) => { drawing = true; canvas.setPointerCapture?.(e.pointerId); erase(e); };
+    const down = (e) => { drawing = true; canvas.setPointerCapture?.(e.pointerId); erase(e); check(); };
     const up = () => { if (drawing) { drawing = false; check(); } };
     canvas.addEventListener("pointerdown", (e) => { e.preventDefault(); down(e); });
-    canvas.addEventListener("pointermove", erase);
+    canvas.addEventListener("pointermove", (e) => { erase(e); check(); });
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", up);
     canvas.addEventListener("pointerleave", up);
@@ -209,7 +230,38 @@ const Sections = {
 
   /* ---------- TIMELINE ---------- */
   timeline() {
-    const items = CONFIG.timeline
+    const items = CONFIG.timeline;
+    // Warm up (preload + decode) every photo BEFORE we render the timeline, so
+    // the images are already in cache. Otherwise, as she scrolls, a photo can
+    // finish loading and flash into view for a frame before its scratch cover
+    // has painted — spoiling the reveal. A short cap keeps things snappy even
+    // if a photo is slow.
+    const srcs = items.map((it) => CONFIG.imgPath(it.img)).filter(Boolean);
+    this.body.innerHTML = `
+      <p class="subtitle">Gathering our memories… 🌿</p>
+      <div class="tl-loading">📸 Loading our story…</div>`;
+    this._warmup(srcs, 3000).then(() => this._renderTimeline(items));
+  },
+
+  // Preload a list of image URLs; resolves once all have loaded/decoded (or
+  // errored), or after `capMs` so a slow photo never blocks the view.
+  _warmup(srcs, capMs) {
+    if (!srcs || !srcs.length) return Promise.resolve();
+    const one = (src) =>
+      new Promise((res) => {
+        const im = new Image();
+        const done = () => res();
+        im.onload = () => { if (im.decode) im.decode().then(done, done); else done(); };
+        im.onerror = done;
+        im.src = src;
+      });
+    const all = Promise.all(srcs.map(one));
+    if (!capMs) return all;
+    return Promise.race([all, new Promise((res) => setTimeout(res, capMs))]);
+  },
+
+  _renderTimeline(items) {
+    const rows = items
       .map((it, i) => {
         const side = i % 2 === 0 ? "left" : "right";
         const rot = (i % 2 === 0 ? -1 : 1) * (2 + (i % 3));
@@ -231,7 +283,6 @@ const Sections = {
           </div>
           <div class="tl-node"><span class="dot"></span></div>
           <div class="tl-info">
-            <div class="tl-date">${it.date}</div>
             <div class="tl-title">${it.title}</div>
             <div class="tl-text">${it.text}</div>
           </div>
@@ -239,23 +290,16 @@ const Sections = {
       })
       .join("");
     this.body.innerHTML = `
-      <p class="subtitle">A walk through our favourite moments 💫 — some photos are hidden, guess the moment then scratch to reveal 🪙</p>
-      <div class="timeline">${items}</div>
+      <p class="subtitle">A walk through our favourite moments 💫 — peek through each little window, guess the memory, then scratch it all off to reveal 🪙</p>
+      <div class="timeline">${rows}</div>
       <div class="row mt"><button class="btn gold" id="tlDone">I loved reliving this ❤️</button></div>
     `;
     this.body.querySelector("#tlDone").addEventListener("click", () => this.win("Our story, unlocked 📖"));
 
-    // Randomly hide a few photos behind a scratch-off cover (never all of them)
-    const photos = [...this.body.querySelectorAll(".pol-img.has-img")];
-    if (photos.length) {
-      for (let i = photos.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [photos[i], photos[j]] = [photos[j], photos[i]];
-      }
-      const hideCount = Math.max(1, Math.round(photos.length * 0.4));
-      photos.slice(0, Math.min(hideCount, photos.length - 1 || 1))
-        .forEach((el) => this._scratchCover(el));
-    }
+    // Hide EVERY photo behind a scratch-off cover — a little peek window shows
+    // through so she can guess, then she scratches the rest off to reveal it.
+    this.body.querySelectorAll(".pol-img.has-img")
+      .forEach((el) => this._scratchCover(el));
   },
 
   /* ---------- GALLERY (full-screen coverflow slideshow) ---------- */

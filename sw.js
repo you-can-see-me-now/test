@@ -12,7 +12,7 @@
    falls through to the network, so the site never breaks.
    ========================================================= */
 
-const VERSION = "bday-v117";
+const VERSION = "bday-v126";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 

@@ -980,6 +980,112 @@ const Map3D = (() => {
     return new THREE.Sprite(mat);
   }
 
+  // A big framed photo standing on two wooden posts — a "memory board" the
+  // explorer discovers dotted around the world. The photo uses an unlit
+  // material so it stays bright and clear even in the night scene.
+  function makePhotoBanner(x, z, src, faceAngle, caption) {
+    const THREE = T();
+    const g = new THREE.Group();
+    g.position.set(x, groundY(x, z), z);
+    g.rotation.y = faceAngle;
+
+    const PW = 7.6, PH = 5.0, legH = 2.0, border = 0.34;
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x7a4a28, roughness: 0.9 });
+    // two support posts sunk into the ground
+    for (const sx of [-PW / 2 + 0.4, PW / 2 - 0.4]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, legH + PH, 8), woodMat);
+      post.position.set(sx, (legH + PH) / 2, 0);
+      post.castShadow = true; g.add(post);
+    }
+    const cy = legH + PH / 2;
+    // a warm gold frame (emissive so it reads at night)
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xffdf9e, roughness: 0.45, metalness: 0.15, emissive: 0x3a2600, emissiveIntensity: 0.35 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(PW + border * 2, PH + border * 2, 0.28), frameMat);
+    frame.position.set(0, cy, 0); frame.castShadow = true; g.add(frame);
+    // a white "mat" board that also forms the back so it isn't see-through
+    const backMat = new THREE.MeshStandardMaterial({ color: 0xfff6ec, roughness: 0.85 });
+    const back = new THREE.Mesh(new THREE.BoxGeometry(PW + border, PH + border, 0.22), backMat);
+    back.position.set(0, cy, -0.03); g.add(back);
+    // the photo itself — unlit so it's crisp and bright day or night
+    const tex = new THREE.TextureLoader().load(src);
+    tex.minFilter = THREE.LinearFilter;
+    tex.anisotropy = 4;
+    const photoMat = new THREE.MeshBasicMaterial({ map: tex });
+    const photo = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), photoMat);
+    photo.position.set(0, cy, 0.16); g.add(photo);
+    // a little caption plaque under the frame (a camera-facing sprite)
+    if (caption) {
+      const cap = makeLabel(caption, 0, "rgba(40,12,30,0.82)");
+      cap.scale.set(Math.min(6.2, PW * 0.82), 1.15, 1);
+      cap.position.set(0, legH - 0.3, 0.35); g.add(cap);
+    }
+    // a soft warm glow so the board draws the eye from across the glade
+    const glow = new THREE.PointLight(0xffe6b0, 0.0, 26, 2);
+    glow.position.set(0, cy, 1.4); g.add(glow);
+    nightLights.push(glow);
+
+    scene.add(g);
+    addCollider(x, z, 1.4);
+    return g;
+  }
+
+  // Give every hunt glade ONE big framed photo board — but set a good bit
+  // away from the surprise itself and facing a RANDOM direction, so she has
+  // to wander over and walk around it to discover the photo. A little secret
+  // reward for exploring off the beaten path.
+  function scatterPhotoBanners() {
+    if (typeof CONFIG === "undefined") return;
+    // build the photo pool from the dedicated `banners` config (falls back to
+    // the memory photos if no banners are configured)
+    const pool = [];
+    const push = (src, cap) => { if (src) pool.push({ src, cap: cap || "" }); };
+    if (Array.isArray(CONFIG.banners) && CONFIG.banners.length) {
+      CONFIG.banners.forEach((b) => {
+        if (typeof b === "string") push(CONFIG.imgPath ? CONFIG.imgPath(b) : b, "");
+        else if (b) push(CONFIG.imgPath ? CONFIG.imgPath(b.img) : b.img, b.cap || b.caption || "");
+      });
+    }
+    if (!pool.length) {
+      const collect = (arr) => Array.isArray(arr) && arr.forEach((it) =>
+        push(CONFIG.imgPath ? CONFIG.imgPath(it.img) : it.img, it.cap || it.title || ""));
+      collect(CONFIG.timeline);
+      collect(CONFIG.gallery);
+    }
+    if (!pool.length) return;
+    // shuffle so the boards vary between visits
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    let si = 0;
+    clearings.forEach((c) => {
+      if (c.idx < 0) return;                 // only the real hunt glades (skip start/treasure)
+      const item = pool[si % pool.length]; si++;
+      // out near the treeline of the glade — well away from the central surprise,
+      // but still inside the walkable clearing so she can reach it
+      const dist = c.r * 0.66;
+      for (let t = 0; t < 18; t++) {
+        const ang = Math.random() * Math.PI * 2;
+        const bx = c.x + Math.cos(ang) * dist;
+        const bz = c.z + Math.sin(ang) * dist;
+        if (Math.abs(bx) > MAPW / 2 - 8 || Math.abs(bz) > MAPD / 2 - 8) continue;
+        if (!walkable(bx, bz)) continue;                       // must stand on reachable ground
+        if (distToTrails(bx, bz) < TRAIL_HALF + 1.6) continue; // don't block the path in
+        // keep clear of buildings, gifts and other props
+        let clash = false;
+        for (let k = 0; k < colliders.length; k++) {
+          if (Math.hypot(bx - colliders[k].x, bz - colliders[k].z) < colliders[k].r + 3) { clash = true; break; }
+        }
+        if (clash) continue;
+        // random facing → the photo is a surprise she has to walk around to see
+        const faceAngle = Math.random() * Math.PI * 2;
+        makePhotoBanner(bx, bz, item.src, faceAngle, item.cap);
+        break;
+      }
+    });
+  }
+
   // a lantern on a thin pole (used to light the trails at night)
   function placeLantern(x, z) {
     const THREE = T();
@@ -5500,6 +5606,7 @@ const Map3D = (() => {
     scatterSparseTrees();
     scatterBuildings();
     scatterGroundCover();
+    scatterPhotoBanners();      // big framed photo boards dotted around the glades
 
     for (let i = 0; i < 6; i++) { const b = makeBird(); birds.push(b); scene.add(b); }
     scatterAnimals();

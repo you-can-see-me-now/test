@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=117" />
-  <link rel="stylesheet" href="css/map.css?v=117" />
+  <link rel="stylesheet" href="css/styles.css?v=126" />
+  <link rel="stylesheet" href="css/map.css?v=126" />
 </head>
 <body>
   <!-- Decorative floating hearts -->
@@ -121,6 +121,8 @@
         <canvas id="map3d"></canvas>
         <div class="map-loading" id="mapLoading">Loading your world… 🌳</div>
         <button class="view-toggle" id="viewToggle" type="button" aria-label="Switch camera view">👁️ First-person</button>
+        <button class="test-toggle hidden" id="testToggle" type="button" aria-label="Test a section">🧪 Test</button>
+        <div class="test-menu hidden" id="testMenu" role="menu" aria-label="Jump to a section"></div>
       </div>
 
       <p class="map-prompt" id="mapPrompt" aria-live="polite">↑ ↓ walk · ← → turn to explore the map</p>
@@ -172,7 +174,7 @@
 
   <!-- Background music (royalty-free placeholder; swap with your song) -->
   <audio id="bgm" loop preload="none">
-    <source src="assets/audio/saavane-happy-birthday-254480.mp3?v=117" type="audio/mpeg" />
+    <source src="assets/audio/saavane-happy-birthday-254480.mp3?v=126" type="audio/mpeg" />
   </audio>
 
   <!-- Countdown-page music: song1 → song2 → repeat (only during the countdown) -->
@@ -198,14 +200,14 @@
     }
   }
   </script>
-  <script type="module" src="js/treegen.js?v=117"></script>
+  <script type="module" src="js/treegen.js?v=126"></script>
 
   <!-- App scripts (version query busts stale caches on every release) -->
-  <script src="js/config.js?v=117"></script>
-  <script src="js/effects.js?v=117"></script>
-  <script src="js/sections.js?v=117"></script>
-  <script src="js/map3d.js?v=117"></script>
-  <script src="js/app.js?v=117"></script>
+  <script src="js/config.js?v=126"></script>
+  <script src="js/effects.js?v=126"></script>
+  <script src="js/sections.js?v=126"></script>
+  <script src="js/map3d.js?v=126"></script>
+  <script src="js/app.js?v=126"></script>
 
   <!-- Service worker: instant repeat loads + resilient to flaky wifi on the
        day. Best-effort only — never blocks or breaks the page. -->
