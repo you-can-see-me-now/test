@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=156" />
-  <link rel="stylesheet" href="css/map.css?v=156" />
+  <link rel="stylesheet" href="css/styles.css?v=160" />
+  <link rel="stylesheet" href="css/map.css?v=160" />
 </head>
 <body>
   <!-- Decorative floating hearts -->
@@ -24,6 +24,8 @@
   <section class="screen active" id="screen-countdown">
     <!-- Poke-the-balloon doodle (countdown page only) -->
     <div class="balloon-layer" id="balloonLayer" aria-hidden="true"></div>
+    <!-- Encouraging words drifting up like lanterns (countdown page only) -->
+    <div class="word-float-layer" id="wordFloatLayer" aria-hidden="true"></div>
     <!-- Impatient cake-cat mascot (countdown page only) -->
     <div class="doodle-cat" id="doodleCat" role="button" tabindex="0" aria-label="Pet the cat">
       <span class="cat-sign" id="catSign" aria-hidden="true">soon™</span>
@@ -175,7 +177,7 @@
 
   <!-- Background music (royalty-free placeholder; swap with your song) -->
   <audio id="bgm" loop preload="none">
-    <source src="assets/audio/saavane-happy-birthday-254480.mp3?v=156" type="audio/mpeg" />
+    <source src="assets/audio/saavane-happy-birthday-254480.mp3?v=160" type="audio/mpeg" />
   </audio>
 
   <!-- Countdown-page music: song1 → song2 → repeat (only during the countdown) -->
@@ -201,14 +203,14 @@
     }
   }
   </script>
-  <script type="module" src="js/treegen.js?v=156"></script>
+  <script type="module" src="js/treegen.js?v=160"></script>
 
   <!-- App scripts (version query busts stale caches on every release) -->
-  <script src="js/config.js?v=156"></script>
-  <script src="js/effects.js?v=156"></script>
-  <script src="js/sections.js?v=156"></script>
-  <script src="js/map3d.js?v=156"></script>
-  <script src="js/app.js?v=156"></script>
+  <script src="js/config.js?v=160"></script>
+  <script src="js/effects.js?v=160"></script>
+  <script src="js/sections.js?v=160"></script>
+  <script src="js/map3d.js?v=160"></script>
+  <script src="js/app.js?v=160"></script>
 
   <!-- Service worker: instant repeat loads + resilient to flaky wifi on the
        day. Best-effort only — never blocks or breaks the page. -->

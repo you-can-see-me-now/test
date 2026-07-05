@@ -16,6 +16,7 @@ const App = {
     this.startCountdownMusic();
     Doodle.start();
     CatDoodle.start();
+    WordFloat.start();
     this.renderProgress();
   },
 
@@ -32,7 +33,7 @@ const App = {
     this._cdMusicEl = el;
     const list = ["assets/audio/song1.mp3", "assets/audio/song2.mp3"];
     let i = 0;
-    const load = () => { el.src = list[i] + "?v=156"; el.play().catch(() => {}); };
+    const load = () => { el.src = list[i] + "?v=160"; el.play().catch(() => {}); };
     el.volume = 0.5;
     el.addEventListener("ended", () => { i = (i + 1) % list.length; load(); });
     load();
@@ -222,6 +223,7 @@ const App = {
     this.stopCountdownMusic();   // countdown page is done — stop its playlist
     Doodle.stop();              // and stop the balloon doodle
     CatDoodle.stop();          // and the cat mascot
+    WordFloat.stop();          // and the drifting encouragements
     const peek = document.getElementById("peekBtn");
     peek.textContent = "🎉 Tap to open your surprise";
     peek.classList.remove("ghost");
@@ -512,18 +514,18 @@ const App = {
     });
   },
 
-  // A tablet has touch input and a screen big enough that its shorter side is
-  // still roomy (phones stay under ~600px on their shorter side either way).
+  // The on-screen arrow pad is the ONLY way to move without a keyboard, so it
+  // must show on ANY touch device — phones included (a Xiaomi/Redmi phone has
+  // no keyboard, and there's no tap-to-move, so hiding it means she can't walk).
   // `?controls=1` forces the pad on, `?controls=0` forces it off (handy for
-  // testing on any device, e.g. a Xiaomi Pad 7).
+  // testing on any device, e.g. a Xiaomi Pad 7 or a laptop with a touchscreen).
   isTablet() {
     const q = new URLSearchParams(location.search).get("controls");
     if (q === "1" || q === "on" || q === "true") return true;
     if (q === "0" || q === "off" || q === "false") return false;
     const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     const touch = coarse || "ontouchstart" in window || navigator.maxTouchPoints > 0;
-    const minSide = Math.min(window.innerWidth, window.innerHeight);
-    return touch && minSide >= 600;
+    return !!touch;
   },
 
   // On-screen arrow pad (bottom-right) for tablets: hold ▲▼ to walk, ◀▶ to

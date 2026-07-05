@@ -18,6 +18,24 @@ const CONFIG = {
   /* Background music file in assets/audio/ (optional). */
   music: "assets/audio/song.mp3",
 
+  /* ----- COUNTDOWN ENCOURAGEMENTS -----
+     Sweet, encouraging lines that drift up the countdown page like lanterns.
+     Edit / add / remove freely. Keep them short so they read as they float. */
+  encouragements: [
+    "You took control of your health 💪",
+    "So proud of you 🌟",
+    "Stronger every single day 💖",
+    "Look how far you've come ✨",
+    "Your discipline inspires me 🥰",
+    "Healthy, happy, glowing 🌸",
+    "You never gave up 👏",
+    "My strong, beautiful girl 💗",
+    "Every day you shine brighter ☀️",
+    "You've got this — always 💫",
+    "Nothing can stop you 🦋",
+    "I'm so lucky it's you 💕",
+  ],
+
   /* =========================================================
      IMAGE LIBRARY — the ONE place to set every photo path.
      1. Drop your photos in assets/images/

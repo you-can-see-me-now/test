@@ -241,6 +241,71 @@ const Doodle = {
 };
 
 /* =========================================================
+   WORD FLOAT — gentle encouraging lines that drift up the countdown
+   page like paper lanterns. Purely decorative (non-interactive) so they
+   never get in the way of the poppable balloons. Runs only on the
+   countdown page; the lines come from CONFIG.encouragements.
+   ========================================================= */
+const WordFloat = {
+  layer: null,
+  _timer: null,
+  _running: false,
+  _bag: [],   // shuffled queue so every line shows before any repeats
+
+  // draw the next line, reshuffling the bag once it's empty
+  next() {
+    const list = (typeof CONFIG !== "undefined" && Array.isArray(CONFIG.encouragements))
+      ? CONFIG.encouragements : [];
+    if (!list.length) return null;
+    if (!this._bag.length) {
+      this._bag = list.slice();
+      for (let i = this._bag.length - 1; i > 0; i--) {
+        const j = (Math.random() * (i + 1)) | 0;
+        const t = this._bag[i]; this._bag[i] = this._bag[j]; this._bag[j] = t;
+      }
+    }
+    return this._bag.pop();
+  },
+
+  start() {
+    this.layer = document.getElementById("wordFloatLayer");
+    if (!this.layer || this._running) return;
+    if (!(typeof CONFIG !== "undefined" && Array.isArray(CONFIG.encouragements) && CONFIG.encouragements.length)) return;
+    this._running = true;
+    const spawn = () => {
+      if (!this._running) return;
+      this.spawn();
+      this._timer = setTimeout(spawn, 2600 + Math.random() * 2600);
+    };
+    this.spawn();
+    this._timer = setTimeout(spawn, 1800);
+  },
+
+  stop() {
+    this._running = false;
+    clearTimeout(this._timer);
+    if (this.layer) this.layer.innerHTML = "";
+    this._bag = [];
+  },
+
+  spawn() {
+    if (!this.layer) return;
+    const text = this.next();
+    if (!text) return;
+    const w = document.createElement("span");
+    w.className = "float-word";
+    w.textContent = text;
+    const dur = 12 + Math.random() * 6;                 // seconds to drift up
+    w.style.setProperty("--x", (8 + Math.random() * 78) + "%");
+    w.style.setProperty("--dur", dur + "s");
+    w.style.setProperty("--sway", (Math.random() * 2 - 1) * 34 + "px");
+    w.style.setProperty("--tilt", (Math.random() * 6 - 3) + "deg");
+    w.addEventListener("animationend", () => w.remove());
+    this.layer.appendChild(w);
+  },
+};
+
+/* =========================================================
    CAT — an impatient cake-cat mascot that idles in the corner of the
    countdown page, cycling through cute "still waiting" antics. Pet it
    (tap) for a happy purr. Runs only on the countdown page.

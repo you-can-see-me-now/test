@@ -46,6 +46,11 @@ const Map3D = (() => {
   let raf = 0, built = false;
   let shadowFrame = 0;             // throttles the shadow pass (smooth walking)
   let _camTarget = null;           // reused per-frame to avoid GC churn
+  // Low-power devices (phones / low-end mobile GPUs like many Xiaomi/Redmi)
+  // can't render the full-fat scene — the heavy instanced grass + shadows tank
+  // the frame rate so badly the world looks like it "never comes". Detected in
+  // setup() and used to thin grass, drop shadows and lower the pixel ratio.
+  let lowPower = false;
   // celebration / night-mode state
   let sun, hemi, rim, moon, moonMesh, stars = null;
   let nameStars = null;            // constellation that spells sweet names, rotating each minute
@@ -119,11 +124,41 @@ const Map3D = (() => {
   /* ---------- scene setup ---------- */
   function setup(canvas) {
     const THREE = T();
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: "high-performance",
+      // don't let low-end / software GPUs (some Xiaomi/MIUI devices) refuse a
+      // context — a slow world is far better than a blank "didn't work" screen.
+      failIfMajorPerformanceCaveat: false,
+    });
+    // if the GPU drops the context (memory pressure on mobile, tab backgrounded
+    // on MIUI), keep the app alive and rebuild the world when it comes back
+    // instead of freezing on a black canvas.
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      const ld = document.getElementById("mapLoading");
+      if (ld) { ld.style.display = ""; ld.textContent = "Reloading your world… 🌙"; }
+    }, false);
+    canvas.addEventListener("webglcontextrestored", () => {
+      try {
+        built = false;
+        if (opts) build(opts);
+      } catch (_) {}
+    }, false);
+    // Decide once whether this is a low-power device. Coarse pointer (phone /
+    // tablet touch) OR very limited CPU concurrency (typical of low-end mobile
+    // SoCs) → run the lighter scene so the world actually renders smoothly.
+    const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    const fewCores = (navigator.hardwareConcurrency || 8) <= 6;
+    const forced = /[?&]low=1\b/.test(location.search);
+    lowPower = forced || coarse || fewCores;
     // cap at 1.25: on retina (DPR 2) full-res renders 4x the pixels and is the
-    // single biggest fill-rate cost — 1.25 stays crisp but much smoother.
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
-    renderer.shadowMap.enabled = true;
+    // single biggest fill-rate cost — 1.25 stays crisp but much smoother. On
+    // low-power devices drop to 1.0 to save a further ~40% of the fill cost.
+    renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.0 : 1.25));
+    renderer.shadowMap.enabled = !lowPower;   // shadows are pure cost on mobile
     // PCF (hard-ish) is far cheaper than PCFSoft; the stylised look hides it.
     renderer.shadowMap.type = THREE.PCFShadowMap;
     // the sun follows the player, so refresh shadows manually a few times a
@@ -4305,7 +4340,10 @@ const Map3D = (() => {
       const j = (Math.random() * (i + 1)) | 0;
       const t = grassSpots[i]; grassSpots[i] = grassSpots[j]; grassSpots[j] = t;
     }
-    if (grassSpots.length > 60000) grassSpots.length = 60000;
+    // low-power devices get a much thinner lawn — 60k instanced tufts is the
+    // single biggest GPU cost and what makes the world "not come" on a phone.
+    const grassCap = lowPower ? 12000 : 60000;
+    if (grassSpots.length > grassCap) grassSpots.length = grassCap;
     if (rockSpots.length > 120) rockSpots.length = 120;
 
     const m = new THREE.Matrix4();
@@ -5705,6 +5743,7 @@ const Map3D = (() => {
       if (ld) ld.textContent = "3D engine failed to load 😢";
       return;
     }
+    try {
     if (!built) { setup(canvas); window.addEventListener("resize", resize); }
 
     // clear previous world (rebuild on replay)
@@ -5805,6 +5844,17 @@ const Map3D = (() => {
     setTimeout(resize, 60);
     refreshTime();
     evalTarget();
+    } catch (err) {
+      // Something in the heavy world build threw (a missing GPU feature, out of
+      // memory on a low-end device, etc). Don't leave her stuck on the spinner —
+      // surface a clear message and log the real cause for debugging.
+      console.error("[Map3D] world build failed:", err);
+      const ld = document.getElementById("mapLoading");
+      if (ld) {
+        ld.style.display = "";
+        ld.textContent = "This 3D world needs a newer browser 😢 — try Chrome.";
+      }
+    }
   }
 
   // lights helper used on rebuild

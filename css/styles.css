@@ -1533,6 +1533,51 @@ h1, h2 {
 }
 
 /* =========================================================
+   Encouraging words drifting up like lanterns (countdown page)
+   ========================================================= */
+.word-float-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;   /* purely decorative — never blocks taps */
+  z-index: 1;             /* behind the countdown card, with the balloons */
+}
+.float-word {
+  position: absolute;
+  bottom: -8vh;
+  left: var(--x, 50%);
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: clamp(0.85rem, 2.4vw, 1.05rem);
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: #fff;
+  background: linear-gradient(135deg, rgba(255,110,160,0.28), rgba(183,156,255,0.24));
+  border: 1px solid rgba(255,255,255,0.28);
+  box-shadow: 0 6px 20px rgba(43,12,32,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+  backdrop-filter: blur(6px);
+  text-shadow: 0 2px 8px rgba(43,12,32,0.5);
+  will-change: transform, opacity;
+  animation: wordFloatUp var(--dur, 14s) linear forwards,
+             wordFloatSway calc(var(--dur, 14s) / 5) ease-in-out infinite alternate;
+}
+@keyframes wordFloatUp {
+  0%   { transform: translate(-50%, 0) rotate(var(--tilt, 0deg)); opacity: 0; }
+  12%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translate(-50%, -112vh) rotate(var(--tilt, 0deg)); opacity: 0; }
+}
+@keyframes wordFloatSway {
+  from { margin-left: calc(var(--sway, 0px) * -1); }
+  to   { margin-left: var(--sway, 0px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-word { animation-name: wordFloatUp; }
+}
+
+/* =========================================================
    Impatient cake-cat mascot (countdown page)
    ========================================================= */
 .doodle-cat {
